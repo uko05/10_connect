@@ -161,8 +161,11 @@
 }
 
 /* トップ画面: ガチャとミッションを横に半分ずつ並べる(2026-11-30) */
-.hub-row { display: flex; gap: 12px; }
-.hub-row > .hub-btn { flex: 1; min-width: 0; }
+/* 中のボタンの上下のmarginは0にして、列そのものに他のボタンと同じmarginを付ける(ボタンのmarginは列の外と重ならず、隙間が倍になっていた) */
+.hub-row { display: flex; gap: 12px; margin: 12px 0; }
+.hub-page .hub-row > .hub-btn { flex: 1; min-width: 0; margin: 0; }
+@media (min-width: 1400px) and (min-height: 700px) { .hub-row { margin: 16px 0; } }
+@media (max-height: 520px) { .hub-row { margin: 6px 0; } }
 .hub-page .hub-row .hub-btn { padding-left: 18px; padding-right: 16px; gap: 10px; }
 .hub-row .hub-btn-sub, .hub-row .hub-btn-title small { display: none; }
 .hub-page .hub-btn-mission { --hub-c: #5fd39a; }

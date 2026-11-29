@@ -13,7 +13,7 @@
 //  ランク戦の数字はサーバー(Cloud Functions)だけが書くので、ランク戦のミッションはズルしにくい。
 //
 // データ: omikujiUsers/{共有ID}.connectMissions(UPと同じドキュメント。ガチャと同じく画面側から書く)
-//   { day: '2026-11-30', db: {mc, wc, sb, sw}, dc: [受け取ったデイリーのID],
+//   { day: '2026-11-30', db: {mc, wc, sb, sw, ul}, dc: [受け取ったデイリーのID],
 //     week: '2026-11-30'(その週の月曜), wb: {wc, ch, cw: {キャラID: 勝ち数}}, wl: [ログインした日], wd: [受け取ったウィークリーのID] }
 //   受け取る時は1つのトランザクションで ukoPoints を足し、ukoPointsLog に type 'connectMission' を残す。
 //
@@ -31,9 +31,9 @@ const RESET_HOUR = 5;   // 日本時間の朝5時に切り替え
 // value(p): 進み具合。p は progress() の結果
 const DAILY = [
     { id: 'login', up: 10, goal: 1, name: ['ログインする', 'Log in'], value: () => 1 },
-    { id: 'battle3', up: 10, goal: 3, name: ['対戦を3回する（ランク戦・CPU戦）', 'Play 3 battles (Ranked / CPU)'], value: (p) => p.dBattles },
-    { id: 'rankWin', up: 15, goal: 1, name: ['ランク戦で1勝する', 'Win 1 ranked battle'], value: (p) => p.dRankWins },
-    { id: 'cpuWin', up: 10, goal: 1, name: ['CPU戦（NORMAL以上）で1勝する', 'Win 1 CPU battle (NORMAL or higher)'], value: (p) => p.dCpuWins },
+    // 1戦が長いので、デイリーは1〜2戦で終わる量にする(2026-11-30 ユーザー: 「必殺技を3回使用」など)
+    { id: 'ult3', up: 15, goal: 3, name: ['必殺技を3回使う（ランク戦・CPU戦）', 'Use your Ultimate 3 times (Ranked / CPU)'], value: (p) => p.dUlts },
+    { id: 'win1', up: 20, goal: 1, name: ['1勝する（ランク戦・CPU戦はNORMAL以上）', 'Win 1 battle (Ranked, or CPU on NORMAL or higher)'], value: (p) => p.dRankWins + p.dCpuWins },
 ];
 const DAILY_ALL = { id: 'all', up: 15, goal: DAILY.length, name: ['デイリーミッションをすべて達成する', 'Complete all daily missions'] };
 const WEEKLY = [
@@ -76,7 +76,10 @@ function snapshot(u) {
     });
     let ch = 0;
     Object.values(u.challengeRecords || {}).forEach((r) => { ch += ((r && r.clears) || 0) + ((r && r.fails) || 0); });
-    return { mc: u.matchCount || 0, wc: u.winCount || 0, sb, sw, ch, cw };
+    // 必殺技: ランク戦は achStats.ultUsedTotal、CPU戦は soloRecords.{難易度}.u
+    let ul = (u.achStats && u.achStats.ultUsedTotal) || 0;
+    Object.values(u.soloRecords || {}).forEach((r) => { ul += (r && r.u) || 0; });
+    return { mc: u.matchCount || 0, wc: u.winCount || 0, sb, sw, ch, cw, ul };
 }
 
 function progress(m, u) {
@@ -88,6 +91,7 @@ function progress(m, u) {
         dBattles: pos(s.mc - (db0.mc || 0)) + pos(s.sb - (db0.sb || 0)),
         dRankWins: pos(s.wc - (db0.wc || 0)),
         dCpuWins: pos(s.sw - (db0.sw || 0)),
+        dUlts: db0.ul == null ? 0 : pos(s.ul - db0.ul),
         wLoginDays: (m.wl || []).length,
         wRankWins: pos(s.wc - (wb.wc || 0)),
         wCharas: Object.keys(s.cw).filter((id) => s.cw[id] > (wcw[id] || 0)).length,
@@ -129,8 +133,13 @@ function rollOver(m, u, now) {
     }
     if (m.day !== today) {
         m.day = today;
-        m.db = { mc: s.mc, wc: s.wc, sb: s.sb, sw: s.sw };
+        m.db = { mc: s.mc, wc: s.wc, sb: s.sb, sw: s.sw, ul: s.ul };
         m.dc = [];
+        changed = true;
+    }
+    // v1.90.0 の基準には必殺技の数が無いので、今の数を基準にする(それまでの分をまとめて数えないように)
+    if (m.db && m.db.ul == null) {
+        m.db = { ...m.db, ul: s.ul };
         changed = true;
     }
     if (!(m.wl || []).includes(today)) {

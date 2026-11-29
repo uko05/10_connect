@@ -113,11 +113,20 @@ function soloRecordFields(difficultyId, charaId, key) {
 }
 
 // CPU戦の負け('lose')・引き分け('draw')を記録する
-export async function recordSoloResult(uid, difficultyId, charaId, result) {
+// ults: この試合で使った必殺技の数(ミッション用、soloRecords.{難易度}.u に足す。2026-11-30)
+export async function recordSoloResult(uid, difficultyId, charaId, result, ults = 0) {
     const key = result === 'draw' ? 'd' : 'l';
     const fields = soloRecordFields(difficultyId, charaId, key);
     if (!uid || !Object.keys(fields).length) return;
+    if (ults > 0) fields[`soloRecords.${difficultyId}.u`] = increment(ults);
     await updateDoc(doc(db, "connectUsers", uid), fields);
+}
+
+// CPU戦(挑戦シリーズを含む)で使った必殺技の数を足す(勝った試合・挑戦シリーズの試合用。負け・引き分けは recordSoloResult に入れる)
+// ランク戦の分は achStats.ultUsedTotal に入っている。ミッション「必殺技を使う」はこの2つの合計で数える(2026-11-30)
+export async function recordSoloUlts(uid, difficultyId, ults) {
+    if (!uid || !(ults > 0) || !SAFE_KEY.test(difficultyId || '')) return;
+    await updateDoc(doc(db, "connectUsers", uid), { [`soloRecords.${difficultyId}.u`]: increment(ults) });
 }
 
 // ソロモード：難易度勝利を記録する。rating/charaWinsには一切触れない

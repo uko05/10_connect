@@ -18,7 +18,7 @@ import { boardFromStones as sharedBoardFromStones, findFirstLine, firstLineColor
 import { APP_VERSION } from "./version.js";
 import { styleWeights, extraCharaBonus, WHIMSICAL_CHARAS } from "./engine/connectEngine.js";
 import { authReady } from "./firebaseConfig.js";
-import { recordSoloWin, recordSoloResult, recordChallengeClear, applyTitleDisplay, refreshTitleDisplay } from "./achievementManager.js";
+import { recordSoloWin, recordSoloResult, recordSoloUlts, recordChallengeClear, applyTitleDisplay, refreshTitleDisplay } from "./achievementManager.js";
 import { getUserRating } from "./eloRating.js";
 import { showAchievementToast, showCharacterUnlockModal } from "./achievementToast.js";
 
@@ -1865,9 +1865,13 @@ async function showFinalResult(result) {
     const score = `${playerRoundWins} - ${cpuRoundWins}`;
 
     // 戦績(2026-11-03): 勝ちは recordSoloWin で記録済み。負け・引き分けだけここで1回書き込む(挑戦シリーズの試合は別に数える)
+    // 必殺技の数(ミッション用、2026-11-30)は負け・引き分けなら同じ書き込みに入れ、それ以外は別に1回書く(使っていなければ書かない)
     if (!CHALLENGE && currentUid && result !== 'win') {
-        recordSoloResult(currentUid, getCpuDifficulty(), playerChara?.charaID, result)
+        recordSoloResult(currentUid, getCpuDifficulty(), playerChara?.charaID, result, playerUltCount)
             .catch((e) => console.error('[solo] 戦績の記録に失敗:', e));
+    } else if (currentUid && playerUltCount > 0) {
+        recordSoloUlts(currentUid, getCpuDifficulty(), playerUltCount)
+            .catch((e) => console.error('[solo] 必殺技の数の記録に失敗:', e));
     }
 
     if (result === 'win') {
