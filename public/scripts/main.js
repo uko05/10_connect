@@ -13,6 +13,7 @@ import { getRankByRating, getRankBadgePath } from './rankConfig.js';
 import { setupNews } from './news.js';
 import './helpGuide.js'; // あそびかたのスライド
 import { openGacha } from './gacha.js';
+import { initMissions, openMissions } from './missions.js';
 
 // 設定ダイアログ（石カラー・必殺技演出強度・音量）
 setupSettingsModal('settingsButton', 'settingsModal');
@@ -80,6 +81,11 @@ document.getElementById('goMatchButton').addEventListener('click', () => {
 document.getElementById('goGachaButton').addEventListener('click', () => {
     openGacha();
 });
+document.getElementById('goMissionButton').addEventListener('click', () => {
+    // 開くたびに戦績を読み直す(対戦から戻った後でも最新の進み具合にする)
+    openMissions(async () => { const user = await authReady; return user ? await getUserRating(user.uid) : null; },
+        document.getElementById('hubMissionDot'));
+});
 document.getElementById('goPlayerInfoButton').addEventListener('click', () => {
     window.location.href = 'playerInfo.html';
 });
@@ -135,6 +141,8 @@ const heroFallbackTimer = setTimeout(() => showHero(null), 1500);
     const data = await myDataPromise;
     clearTimeout(heroFallbackTimer);
     showHero(data || null);
+    // ミッション: その日・その週の基準を記録し、受け取れる報酬があれば赤い点(missions.js)
+    if (data !== undefined) initMissions(data, document.getElementById('hubMissionDot'));
 
     const box = document.getElementById('hubPlayer');
     if (!box || data === undefined) return;
