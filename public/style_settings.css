@@ -365,3 +365,40 @@
   0%, 100% { box-shadow: 0 0 4px 1px rgba(168,184,200,0.3); }
   50%       { box-shadow: 0 0 10px 3px rgba(168,184,200,0.65); }
 }
+
+/* ===== シーズンのバッジ(2026-11-30、seasons.js) ===== */
+/* 称号の上・プレイヤー情報で使うチップ。ランクのアイコン + 「2027冬 / Legend」 */
+.season-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 3px 10px 3px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(40, 30, 60, 0.92), rgba(18, 12, 30, 0.92));
+  border: 1px solid rgba(242, 207, 122, 0.55);
+  color: #fff;
+  font-weight: bold;
+  font-size: 0.9em;
+  white-space: nowrap;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.season-chip img { width: 1.6em; height: 1.6em; object-fit: contain; flex: none; }
+.season-chip-text { overflow: hidden; text-overflow: ellipsis; }
+.season-chip.rank-bronze   .season-chip-text { color: #e3a46a; }
+.season-chip.rank-silver   .season-chip-text { color: #d5dde6; }
+.season-chip.rank-gold     .season-chip-text { color: #ffd54a; }
+.season-chip.rank-platinum .season-chip-text { color: #8ff0e0; }
+.season-chip.rank-diamond  .season-chip-text { color: #8fd0ff; }
+.season-chip.rank-legend   .season-chip-text { color: #d3a6ff; }
+.season-chip.rank-bakata   .season-chip-text {
+  background: linear-gradient(90deg, #ff6b6b, #ffd700, #48dbfb, #a855f7, #ff6b6b);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: season-chip-shine 4s linear infinite;
+}
+@keyframes season-chip-shine { to { background-position: 200% center; } }
+.player-titles .battle-season-chip { width: 100%; gap: 0.4em; padding: 0.2em 0.6em 0.2em 0.4em; }

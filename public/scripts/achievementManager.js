@@ -8,6 +8,7 @@ import { getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-fire
 import { ALL_ACHIEVEMENTS } from './achievements.js';
 import { characterData } from './characterData.js';
 import { t, getAchText, getCharaAchText, getCharaText } from './i18n.js';
+import { equippedSeasonBadge, seasonChip, refreshSeasonChips } from './seasons.js';
 
 // requiredAchievementId → { charaID, name } のマップ（隠しキャラのみ）
 const hiddenCharaByAchId = Object.fromEntries(
@@ -259,6 +260,23 @@ export function fitChipText(chip) {
     }));
 }
 
+// シーズンのバッジ(2026-11-30、seasons.js)。付けていれば称号の上に出す(対戦相手にも見える)
+function appendSeasonChip(element, userData) {
+    const badge = equippedSeasonBadge(userData);
+    if (!badge) return;
+    const chip = seasonChip(badge, 'battle-season-chip');
+    element.prepend(chip);
+    // 幅が足りない時(スマホ)は、文字が全部入るまで小さくする
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        const text = chip.querySelector('.season-chip-text');
+        let size = parseFloat(getComputedStyle(chip).fontSize);
+        while (text && text.scrollWidth > text.clientWidth && size > 7) {
+            size -= 0.5;
+            chip.style.fontSize = size + 'px';
+        }
+    }));
+}
+
 export function applyTitleDisplay(element, userData) {
     if (!element) return;
     const equipped = (userData && Array.isArray(userData.equippedTitles))
@@ -279,7 +297,7 @@ export function applyTitleDisplay(element, userData) {
         }
         element.appendChild(chip);
         fitChipText(chip);
-    }
+    }    appendSeasonChip(element, userData);
 }
 
 // 言語切替時専用：既存チップのテキストのみ直接更新（DOM再生成なし）
@@ -291,5 +309,5 @@ export function refreshTitleDisplay(element) {
     });
     element.querySelectorAll('.battle-title-banner.empty').forEach(chip => {
         chip.textContent = t('titleSlotEmpty');
-    });
+    });    refreshSeasonChips(element);
 }

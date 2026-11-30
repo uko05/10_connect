@@ -6,7 +6,7 @@
 import { getCurrentLang } from './i18n.js';
 
 const IMG = 'public/help/';
-const IMGV = '?v=1.91.0'; // 画像を撮り直したら上げる(同じファイル名なので古い画像が残らないように)
+const IMGV = '?v=1.92.0'; // 画像を撮り直したら上げる(同じファイル名なので古い画像が残らないように)
 const BADGE = 'public/scripts/badges/';
 
 // layout: 'wide' = 画像が上・文字が下 / 'tall' = 画像が左・文字が右
@@ -183,6 +183,7 @@ const SLIDES = [
       body: [
         'レートは<b>1500</b>（Silver）から始まります。マッチング対戦で勝つと上がり、負けると下がります。',
         'CPU対戦と合言葉の対戦では、レートは変わりません。',
+        '<b>シーズン</b>は3か月ごと（冬1〜3月・春4〜6月・夏7〜9月・秋10〜12月）。終わった時に、その期間の<b>最高ランクのバッジ</b>がもらえます。次のシーズンは、レートが1500に半分近づいた所から始まります。',
       ],
     },
     en: {
@@ -190,6 +191,7 @@ const SLIDES = [
       body: [
         'Your rating starts at <b>1500</b> (Silver). It goes up when you win online matches and down when you lose.',
         'CPU matches and passphrase matches do not change your rating.',
+        '<b>Seasons</b> last 3 months (Winter Jan–Mar, Spring Apr–Jun, Summer Jul–Sep, Autumn Oct–Dec). When one ends you get a <b>badge of your best rank</b>. The next season starts with your rating moved halfway back toward 1500.',
       ],
     },
   },
@@ -202,6 +204,7 @@ const SLIDES = [
         '<b>デザイン変更</b>：石のデザイン・背景・タイトル画面のキャラを変えられます。',
         '<b>アチーブメント</b>：条件を満たすと解放されます。「新キャラ解放！」の付いたものを解放すると、新しいキャラが使えるようになります。解放したアチーブメントは、名前の下に2つまで表示できます。',
         '<b>戦績</b>：ランク戦・CPU戦・挑戦モードの成績です。',
+        '<b>シーズン</b>：いまのシーズンと、もらったバッジ。バッジを押すと名前の下に表示され、対戦相手にも見えます。',
       ],
     },
     en: {
@@ -211,6 +214,7 @@ const SLIDES = [
         '<b>Design</b>: change your stone design, background and title-screen character.',
         '<b>Achievements</b>: unlocked by meeting their conditions. Ones marked "New Character!" unlock a new character. You can show up to 2 unlocked achievements under your name.',
         '<b>Records</b>: your results in ranked, CPU and challenge matches.',
+        '<b>Season</b>: the current season and your badges. Tap a badge to show it under your name, where opponents can see it too.',
       ],
     },
   },

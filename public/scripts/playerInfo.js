@@ -6,7 +6,9 @@ import {
 import { getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { APP_VERSION } from './version.js';
 import { ensureUserDoc, getUserRating, getUserRank, savePlayerName, syncSharedUserId } from './eloRating.js';
-import { getRankTier, getRankCssClass, getRankBadgePath } from './rankConfig.js';
+import { getRankTier, getRankCssClass, getRankBadgePath, getRankByRating } from './rankConfig.js';
+import { SEASON_FIRST, seasonKeyOf, seasonStarted, seasonLabel, seasonPeriodText, seasonEndMs, ownedSeasonBadges, seasonChip } from './seasons.js';
+import { updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { ACHIEVEMENT_GROUPS, ALL_ACHIEVEMENTS } from './achievements.js';
 import { getAchievementViewModel, setEquippedTitle, debugForceUnlockAchievement, debugForceResetAchievement, fitChipText } from './achievementManager.js';
 import { showAchievementToast, showCharacterUnlockModal } from './achievementToast.js';
@@ -64,6 +66,7 @@ document.querySelectorAll('input[name="langSelect"]').forEach(radio => {
     radio.addEventListener('change', () => {
         renderTitleSlots(latestUserData);
         renderAchievements();
+        renderSeason();
     });
 });
 
@@ -132,6 +135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         renderRankInfo(latestUserData);
         renderStats(latestUserData);
+        renderSeason();
         renderTitleSlots(latestUserData);
         renderAchievements();
         renderHeroSetting();
@@ -237,6 +241,79 @@ function renderStats(userData) {
         chEl.innerHTML = rows.length
             ? `<table class="stats-table"><thead><tr><th class="stats-name">${escStat(t('statsMode'))}</th><th>${escStat(t('statsClears'))}</th><th>${escStat(t('statsFails'))}</th><th>${escStat(t('statsBest'))}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
             : `<div class="stats-empty">${escStat(t('statsNone'))}</div>`;
+    }
+}
+
+// ===== シーズンタブ(2026-11-30、seasons.js) =====
+// 今のシーズン・期間中の最高ランク・持っているバッジ。バッジを押すと付けられる(称号の上に出て、対戦相手にも見える)。
+// 読み取りは増えない(画面を開いた時の connectUsers の1件を使う)。付け外しは書き込み1回
+function renderSeason() {
+    const box = document.getElementById('seasonPanel');
+    if (!box) return;
+    const L = (ja, en) => (isEn() ? en : ja);
+    const u = latestUserData || {};
+    const cur = seasonKeyOf();
+    const parts = [];
+
+    if (!seasonStarted()) {
+        parts.push(`<div class="season-now"><div class="season-now-title">${escStat(L(`最初のシーズン「${seasonLabel(SEASON_FIRST)}」は ${SEASON_FIRST.slice(0, 4)}年1月1日から始まります`, `The first season, ${seasonLabel(SEASON_FIRST)}, starts on Jan 1, ${SEASON_FIRST.slice(0, 4)}`))}</div></div>`);
+    } else {
+        const days = Math.max(0, Math.ceil((seasonEndMs(cur) - Date.now()) / 86400000));
+        const peak = u.season === cur && typeof u.seasonPeak === 'number' ? u.seasonPeak : null;
+        const peakTier = peak !== null ? getRankByRating(peak) : null;
+        const peakHtml = peakTier
+            ? `<img src="${escStat(getRankBadgePath(peak))}" alt=""><span class="player-rating ${peakTier.cssClass}">${escStat(peakTier.name)}</span><span class="season-peak-rate">(${peak})</span>`
+            : `<span class="season-peak-none">${escStat(L('まだランク戦をしていません', 'No ranked matches yet'))}</span>`;
+        parts.push(`<div class="season-now">
+            <div class="season-now-title">${escStat(L('いまのシーズン', 'Current season'))}：<b>${escStat(seasonLabel(cur))}</b>
+                <span class="season-now-period">${escStat(seasonPeriodText(cur))}・${escStat(L(`あと${days}日`, `${days} days left`))}</span></div>
+            <div class="season-peak"><span class="season-peak-label">${escStat(L('今シーズンの最高ランク', 'Best rank this season'))}</span>${peakHtml}</div>
+        </div>`);
+    }
+    parts.push(`<p class="season-note">${escStat(L(
+        'シーズンは3か月ごと（冬1〜3月・春4〜6月・夏7〜9月・秋10〜12月）。シーズン中にランク戦をすると、終わった時にその期間の最高ランクのバッジがもらえます。次のシーズンはレートが1500に半分近づいた所から始まります。',
+        'Seasons last 3 months (Winter Jan–Mar, Spring Apr–Jun, Summer Jul–Sep, Autumn Oct–Dec). Play ranked during a season to receive a badge of your best rank when it ends. Your rating then moves halfway back toward 1500.'))}</p>`);
+
+    const owned = ownedSeasonBadges(u);
+    parts.push(`<div class="season-badges-title">${escStat(L('持っているバッジ', 'Your badges'))}</div>`);
+    if (!owned.length) {
+        parts.push(`<div class="stats-empty">${escStat(L('まだバッジはありません', 'No badges yet'))}</div>`);
+    }
+    box.innerHTML = parts.join('');
+
+    if (owned.length) {
+        const grid = document.createElement('div');
+        grid.className = 'season-badge-grid';
+        const equipped = u.equippedSeasonBadge || null;
+        owned.forEach((b) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'season-badge-option' + (b.key === equipped ? ' selected' : '');
+            btn.appendChild(seasonChip(b));
+            const sub = document.createElement('span');
+            sub.className = 'season-badge-sub';
+            sub.textContent = b.key === equipped ? L('設定中（押すと外す）', 'Equipped (tap to remove)') : L(`最高レート ${b.peak}`, `Best rating ${b.peak}`);
+            btn.appendChild(sub);
+            btn.addEventListener('click', () => setSeasonBadge(b.key === equipped ? null : b.key));
+            grid.appendChild(btn);
+        });
+        box.appendChild(grid);
+        const fb = document.createElement('div');
+        fb.id = 'seasonFeedback';
+        fb.className = 'save-name-feedback';
+        box.appendChild(fb);
+    }
+}
+
+async function setSeasonBadge(key) {
+    if (!currentUid) return;
+    try {
+        await updateDoc(doc(db, 'connectUsers', currentUid), { equippedSeasonBadge: key });
+        latestUserData = { ...latestUserData, equippedSeasonBadge: key };
+        renderSeason();
+        flashSaved('seasonFeedback');
+    } catch (e) {
+        console.warn('[playerInfo] シーズンのバッジの保存に失敗:', e);
     }
 }
 
