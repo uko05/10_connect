@@ -15,7 +15,7 @@ import { applyTitleDisplay } from './achievementManager.js';
 import { setupSettingsModal, bindSettingsUI, CPU_DIFFICULTY_LEVELS, getCpuDifficulty, setCpuDifficulty, getSystemVolume, getVoiceVolume, VOICE_GAIN } from './settingsManager.js';
 import { initLang, t, getCharaText, getAchText, getCharaAchText } from './i18n.js';
 import './helpGuide.js'; // あそびかたのスライド
-import { applyBattleBackground, getMyStoneSkinCode } from './designSettings.js';
+import { applyBattleBackground, getMyStoneSkinCode, setGachaOwned } from './designSettings.js';
 import { CHALLENGE_MODES, CHALLENGE_INFO, challengeText, canChallenge, loadProgress, saveProgress, nextMatch, setSoloChallenge, clearSoloChallenge, challengeResultFields } from './challengeManager.js';
 
 // 背景(プレイヤー情報 > デザイン変更 で選んだもの)
@@ -64,7 +64,7 @@ document.querySelectorAll('input[name="langSelect"]').forEach(radio => {
             const jaLabel = el.dataset.reqAchLabel;
             el.innerHTML = t('lockedHintPre') + getAchName(achId, jaLabel) + t('lockedHintPost');
         });
-        document.querySelectorAll('.thumbnail-locked-hint[data-req-up]').forEach((el) => { el.innerHTML = t('lockedHintUp'); });
+        document.querySelectorAll('.thumbnail-locked-hint[data-req-up]').forEach((el) => { el.innerHTML = t('lockedHintGacha'); });
         const titlesEl = document.getElementById('lobbyTitles');
         if (titlesEl) applyTitleDisplay(titlesEl, cachedLobbyUserData);
     });
@@ -195,7 +195,7 @@ let isStaffRole = false;
 function saveSoloUnlocked() {
     sessionStorage.setItem('soloUnlockedAchievements', JSON.stringify([...myAchievements]));
     sessionStorage.setItem('soloUnlockedUpCharas', JSON.stringify(
-        characterData.filter((c) => c.requiredUpPerk && isCharaUnlocked(c)).map((c) => c.charaID)));
+        characterData.filter((c) => c.requiredGachaItem && isCharaUnlocked(c)).map((c) => c.charaID)));
 }
 
 // プレイヤー名保存用に、認証済みUIDを保持する
@@ -282,9 +282,9 @@ function displayThumbnails() {
 
             const hint = document.createElement('div');
             hint.className = 'thumbnail-locked-hint';
-            if (character.requiredUpPerk) {
+            if (character.requiredGachaItem) {
                 hint.dataset.reqUp = '1';
-                hint.innerHTML = t('lockedHintUp');
+                hint.innerHTML = t('lockedHintGacha');
             } else {
                 hint.dataset.reqAchId = character.requiredAchievementId || '';
                 hint.dataset.reqAchLabel = character.requiredAchievementLabel || '';
@@ -504,6 +504,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const roleData = roleSnap?.exists() ? roleSnap.data() : {};
         isStaffRole = roleData.role === 'admin' || roleData.role === 'debugger' || !!roleData.debugConnect;
         myUpPerks = (omikujiSnap?.exists() && omikujiSnap.data().sitePerks?.connect) || {};
+        // ガチャの所持(アベンチュリンの解放判定用。2026-11-30)。同じ読み込みでこの端末に写す
+        if (omikujiSnap?.exists()) setGachaOwned(omikujiSnap.data().connectGacha?.items);
 
         // 前回保存したプレイヤー名があれば自動入力
         const playerNameInput = document.getElementById('playerName');

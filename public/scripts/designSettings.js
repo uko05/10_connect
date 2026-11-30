@@ -75,6 +75,10 @@ function gachaOwnedSet() {
     }
     return gachaOwnedCache;
 }
+// ガチャの景品を持っているか(キャラ 'ch:017' など。2026-11-30)
+export function ownsGachaItem(key) {
+    return gachaOwnedSet().has(key);
+}
 export const stoneItemKey = (skinId, shape) => `st:${skinId}:${normShape(shape)}`;
 export const bgItemKey = (bgId) => `bg:${bgId}`;
 // omikujiUsers の connectGacha.items を受け取って、この端末の写しを入れ替える

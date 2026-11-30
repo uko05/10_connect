@@ -3,7 +3,7 @@
 // きまり:
 //  - UPで引く。1回50UP、11連は500UP(10回分の値段で1回おまけ)。11連はSR以上が1つ確定。
 //  - 半分以上はハズレ。ハズレは「つなぎのかけら」が5個。かけらを貯めると好きな景品と交換できる。
-//  - 景品: R=背景(002〜038) / SR=元素・国の石(丸・四角) / SSR=元素・国の石(八角形)。石は形ごとに別アイテム。
+//  - 景品: R=背景(002〜038) / SR=元素・国の石(丸・四角) / SSR=元素・国の石(八角形)とキャラ(アベンチュリン、2026-11-30)。石は形ごとに別アイテム。
 //  - ダブったらかけらに変わる(R 25個 / SR 50個 / SSR 100個)。
 //  - かけらの交換: R 100個 / SR 200個 / SSR 300個(持っていない景品だけ選べる)。
 //
@@ -23,6 +23,7 @@ import {
     STONE_SKINS, BATTLE_BACKGROUNDS, getStoneSkinById, setGachaOwned, stoneItemKey, bgItemKey,
 } from './designSettings.js';
 import { drawStoneAt } from './renderer.js';
+import { characterData } from './characterData.js';
 import { ensureLatestVersion } from './versionGuard.js';
 import { playGachaFx } from './gachaFx.js';
 
@@ -57,6 +58,11 @@ const PRIZES = (() => {
                 name: [`${s.name}の石（${SHAPE_NAME[shape][0]}）`, `${s.nameEn} Stone (${SHAPE_NAME[shape][1]})`],
             });
         });
+    });
+    // キャラ(2026-11-30): characterData の requiredGachaItem を持つキャラ。SSR(石の八角形と同じ確率の1種)
+    // 交換の一覧で先頭に出すため、リストの頭に入れる
+    characterData.filter((c) => c.requiredGachaItem).forEach((c) => {
+        list.unshift({ key: c.requiredGachaItem, rarity: 'SSR', kind: 'chara', chara: c, name: [`キャラ：${c.name}`, `Character: ${c.charaID === '017' ? 'Aventurine' : c.name}`] });
     });
     return list;
 })();
@@ -190,6 +196,14 @@ const SHARD_SVG = '<img class="gc-shard-img" src="public/items/shard.webp?v=1" a
 const UP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg>';
 
 function prizeVisual(prize, size = 64) {
+    if (prize.kind === 'chara') {
+        const img = document.createElement('img');
+        img.className = 'gc-chara-thumb';
+        img.src = prize.chara.src;
+        img.alt = '';
+        img.style.width = img.style.height = `${size}px`;
+        return img;
+    }
     if (prize.kind === 'bg') {
         const img = document.createElement('img');
         img.className = 'gc-bg-thumb';
@@ -249,7 +263,7 @@ function buildModal() {
             <div class="gc-show">
               <div class="gc-show-text">
                 <div class="gc-show-tag">SSR</div>
-                <div class="gc-show-title">${L('元素・国の石（八角形）', 'Element & Nation Stones (Octagon)')}</div>
+                <div class="gc-show-title">${L('キャラ「アベンチュリン」・元素・国の石（八角形）', 'Aventurine & Element/Nation Stones (Octagon)')}</div>
                 <div class="gc-show-sub">${L('ほかに 石（丸・四角）・背景 も出ます', 'Also round/square stones and backgrounds')}</div>
               </div>
               <div class="gc-show-stones"></div>
@@ -313,9 +327,11 @@ function buildModal() {
         doPull(n);
     });
     modal.querySelector('.gc-shard-name').textContent = SHARD_NAME();
-    // 見本の帯: SSRの石をランダムに7つ並べる(少しずつずらして浮かせる)
+    // 見本の帯: SSRのキャラを真ん中に、SSRの石をランダムに6つ並べる(少しずつずらして浮かせる)
     const show = modal.querySelector('.gc-show-stones');
-    [...PRIZES.filter((p) => p.rarity === 'SSR')].sort(() => rand() - 0.5).slice(0, 7).forEach((p, i) => {
+    const showStones = PRIZES.filter((p) => p.rarity === 'SSR' && p.kind === 'stone').sort(() => rand() - 0.5).slice(0, 6);
+    const showCharas = PRIZES.filter((p) => p.kind === 'chara');
+    [...showStones.slice(0, 3), ...showCharas, ...showStones.slice(3)].forEach((p, i) => {
         const cv = prizeVisual(p, 52);
         cv.style.animationDelay = `${-i * 0.4}s`;
         show.appendChild(cv);
@@ -491,7 +507,7 @@ function renderRates() {
         [L('ハズレ（かけら×5）', `Miss (${MISS_SHARDS} shards)`), `${RATES.miss}%`, '-'],
         [L(`R：背景（${cnt('R')}種）`, `R: Backgrounds (${cnt('R')})`), `${RATES.R}%`, `${per('R')}%`],
         [L(`SR：元素・国の石 丸・四角（${cnt('SR')}種）`, `SR: Element/Nation stones, round & square (${cnt('SR')})`), `${RATES.SR}%`, `${per('SR')}%`],
-        [L(`SSR：元素・国の石 八角形（${cnt('SSR')}種）`, `SSR: Element/Nation stones, octagon (${cnt('SSR')})`), `${RATES.SSR}%`, `${per('SSR')}%`],
+        [L(`SSR：元素・国の石 八角形・キャラ「アベンチュリン」（${cnt('SSR')}種）`, `SSR: Element/Nation stones (octagon) & character Aventurine (${cnt('SSR')})`), `${RATES.SSR}%`, `${per('SSR')}%`],
     ];
     box.innerHTML = `
       <table class="gc-rate-table">
@@ -501,7 +517,7 @@ function renderRates() {
       <ul class="gc-rate-notes">
         <li>${L(`11連は、SR以上が1つも出なかったときだけ、最後の1回がSR以上になります（SR ${(RATES.SR / (RATES.SR + RATES.SSR) * 100).toFixed(0)}% / SSR ${(RATES.SSR / (RATES.SR + RATES.SSR) * 100).toFixed(0)}%）。`,
             `In an 11-draw, if no SR or better appears, the last draw becomes SR or better.`)}</li>
-        <li>${L(`SSRが出ないまま${PITY}回目になったら、その回はSSRが確定します（まだ持っていない石から選ばれます）。SSRが出たら、回数は0に戻ります。`,
+        <li>${L(`SSRが出ないまま${PITY}回目になったら、その回はSSRが確定します（まだ持っていない景品から選ばれます）。SSRが出たら、回数は0に戻ります。`,
             `If no SSR appears for ${PITY} draws, draw ${PITY} is a guaranteed SSR (one you don't own yet). The count resets whenever an SSR appears.`)}</li>
         <li>${L(`持っている景品がまた出たら、かけらに変わります（R ${DUP_SHARDS.R}個 / SR ${DUP_SHARDS.SR}個 / SSR ${DUP_SHARDS.SSR}個）。`,
             `Duplicates become shards (R ${DUP_SHARDS.R} / SR ${DUP_SHARDS.SR} / SSR ${DUP_SHARDS.SSR}).`)}</li>

@@ -9,7 +9,7 @@
 // - 解放した裏面はランダムの候補にも入る。固定にも条件なしで選べる(キャラの「5勝」条件はキャラだけ)。
 import { characterData } from './characterData.js';
 import { db, getSharedUserId } from './firebaseConfig.js';
-import { setGachaOwned } from './designSettings.js';
+import { setGachaOwned, ownsGachaItem } from './designSettings.js';
 import { doc, getDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { ALL_CARD_DESIGNS } from 'https://uko05.github.io/14_GenshinOmikuji/gachaBacks.js';
 
@@ -48,7 +48,8 @@ export function heroCandidates(userData) {
     const unlocked = userData?.unlockedHiddenCharas || {};
     const achs = new Set(userData?.achievements || []);
     const charas = characterData
-        .filter((c) => c.src && ((!c.requiredAchievementId && !c.requiredUpPerk) || unlocked[c.charaID] || achs.has(c.requiredAchievementId)))
+        .filter((c) => c.src && ((!c.requiredAchievementId && !c.requiredGachaItem) || unlocked[c.charaID] || achs.has(c.requiredAchievementId)
+            || (c.requiredGachaItem && ownsGachaItem(c.requiredGachaItem))))
         .map((c) => ({ ...c, kind: 'chara' }));
     const cards = (userData?.hubArtUnlocked || [])
         .map((id) => CARD_BY_ID.get(id))

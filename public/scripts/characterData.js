@@ -1,5 +1,6 @@
 
 // キャラクターのデータ
+import { ownsGachaItem } from './designSettings.js';
 export const characterData = [
     { 
         src: 'public/chara/Hourousha.png', 
@@ -264,9 +265,11 @@ export const characterData = [
     { 
         src: 'public/chara/aben.png', 
         charaID: '017',
-        // うーこポイント交換所(08_UPoint)の「アベンチュリン解放」で使えるようになる(2026-10-22)。
-        // 交換所の項目はまだ管理者・デバッガーにしか見えない。管理者・デバッガーは交換しなくても使える
-        requiredUpPerk: 'aventurineUnlocked',
+        // 2026-11-30: ガチャのSSR(景品キー 'ch:017')で解放する(ユーザーの決定)。かけら300個の交換・天井でも手に入る。
+        // 以前はUP交換所の「アベンチュリン解放」(管理者・デバッガーだけに見えていた)。交換済みの人はそのまま使える(legacyUpPerk)。
+        // 管理者・デバッガーは持っていなくても使える
+        requiredGachaItem: 'ch:017',
+        legacyUpPerk: 'aventurineUnlocked',
         name: 'アベンチュリン',
         charge: 18,
         chargeMax: 200,
@@ -342,9 +345,10 @@ export const characterData = [
 // 公開前に false に戻すこと(戻すと requiredAchievementId のアチーブで解放する通常の動きになる)
 // キャラを使えるか(2026-10-22 まとめた)。achievements: 解放済みアチーブIDのSet。
 // upPerks: omikujiUsers.sitePerks.connect(UP交換所で交換した特典)。isStaff: 管理者・デバッガー
+// ガチャのキャラは、この端末に写したガチャの所持(designSettings.js の ownsGachaItem)で判定する
 export function isCharaUnlocked(c, achievements, upPerks = {}, isStaff = false) {
     if (TEST_ALL_CHARAS_UNLOCKED) return true;
-    if (c.requiredUpPerk) return isStaff || !!upPerks?.[c.requiredUpPerk];
+    if (c.requiredGachaItem) return isStaff || ownsGachaItem(c.requiredGachaItem) || !!(c.legacyUpPerk && upPerks?.[c.legacyUpPerk]);
     return !c.requiredAchievementId || achievements.has(c.requiredAchievementId);
 }
 

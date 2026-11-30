@@ -782,3 +782,11 @@
     100% { transform: translate(-50%, -130%); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .gfx-promo { display: none; } }
+
+/* キャラの景品(2026-11-30 アベンチュリン) */
+.gc-chara-thumb { display: block; object-fit: cover; object-position: top; border-radius: 10px; border: 2px solid rgba(242, 207, 122, 0.8); box-shadow: 0 0 10px rgba(242, 207, 122, 0.45); box-sizing: border-box; }
+.gc-ex-item .gc-chara-thumb { width: 64px !important; height: 64px !important; }
+.gfx-cards.is-single .gfx-front .gc-chara-thumb { width: 104px !important; height: 104px !important; }
+.gfx-cards.is-multi .gfx-front .gc-chara-thumb { width: 70px !important; height: 70px !important; }
+.gc-show-stones .gc-chara-thumb { flex: none; width: 52px !important; height: 52px !important; animation: gc-float 3s ease-in-out infinite; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)); }
+@media (max-width: 640px), (max-height: 520px) { .gc-show-stones .gc-chara-thumb { width: 38px !important; height: 38px !important; } }
