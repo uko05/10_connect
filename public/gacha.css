@@ -153,8 +153,9 @@
     --g2: #d39a2e;
     --edge: rgba(255, 228, 160, 0.9);
 }
-/* 光が横切る */
+/* 光が横切る(2026-12-01 引くボタンでは使わない。アベンチュリンの画像だけ光らせる) */
 .gc-pull::before {
+    display: none;
     content: "";
     position: absolute;
     top: 0;
@@ -790,11 +791,11 @@
     left: -40%;
     background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
     transform: skewX(-20deg);
-    animation: gc-sweep-pic 3.2s ease-in-out infinite;
-    animation-delay: 0.8s;
+    animation: gc-sweep-pic 3s ease-in-out infinite;
+    animation-delay: 0.5s;
     pointer-events: none;
 }
-@keyframes gc-sweep-pic { 0%, 60% { left: -40%; } 100% { left: 120%; } }
+@keyframes gc-sweep-pic { 0%, 78% { left: -40%; } 100% { left: 120%; } }
 .gc-feature .gc-chara-thumb { width: 100% !important; height: 100% !important; border-radius: 14px; box-shadow: none; }
 .gc-feature-cap { flex: none; }
 @media (max-height: 520px) { .gc-feature-cap { font-size: 13px; } }
