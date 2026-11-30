@@ -40,7 +40,7 @@ const SLIDES = [
       body: [
         '<b>マッチング対戦</b>：ほかのプレイヤーとオンラインで戦います（ランク戦）。',
         '<b>CPU対戦</b>：CPUと1人で練習できます。キャラの解放もここで。レートは変わりません。',
-        '<b>ガチャ</b>：UPを使って、石のデザインや背景、キャラ「アベンチュリン」を手に入れます。ハズレのかけらを貯めると好きな景品と交換できます。',
+        '<b>ガチャ</b>：UPを使って、石のデザインや背景、キャラ「アベンチュリン」を手に入れます。SSRが出ないまま77回引くと、初めの1回はアベンチュリンが確定します。ハズレのかけらを貯めると好きな景品と交換できます。',
         '<b>ミッション</b>：デイリー（毎朝5時に更新）とウィークリー（毎週月曜の朝5時に更新）の目標を達成すると、UPがもらえます。達成したら「受け取る」を押してください。受け取れる報酬があると赤い点が付きます。',
         '<b>設定・プレイヤー情報</b>：ランク・戦績・アチーブメント・デザイン変更・各種設定。',
         '<b>NEWS</b>：キャラ調整などのお知らせです。新しいお知らせがあると赤い点が付きます。',
@@ -51,7 +51,7 @@ const SLIDES = [
       body: [
         '<b>Online Match</b>: fight other players online (ranked).',
         '<b>CPU Battle</b>: practice alone against the CPU. This is also where you unlock characters. Your rating does not change.',
-        '<b>Gacha</b>: spend UP to get stone designs, backgrounds and the character Aventurine. Save shards from misses to trade for any prize.',
+        '<b>Gacha</b>: spend UP to get stone designs, backgrounds and the character Aventurine. Your first 77-draw guarantee is Aventurine. Save shards from misses to trade for any prize.',
         '<b>Missions</b>: clear daily goals (reset every day at 5:00 JST) and weekly goals (reset Mondays at 5:00 JST) to earn UP. Press "Claim" to receive it. A red dot means there is a reward to claim.',
         '<b>Settings &amp; Player Info</b>: rank, record, achievements, design and settings.',
         '<b>NEWS</b>: notices such as character balance changes. A red dot means there is something new.',

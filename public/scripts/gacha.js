@@ -9,7 +9,8 @@
 //
 // データ: omikujiUsers/{共有ID}
 //   ukoPoints(UP。おみくじ・UP交換所と共通)
-//   connectGacha: { shards: かけらの数, items: { 'st:el_hi:round': 枚数, 'bg:bb002': 枚数 }, pulls: 引いた回数 }
+//   connectGacha: { shards: かけらの数, items: { 'st:el_hi:round': 枚数, 'bg:bb002': 枚数 }, pulls: 引いた回数, pity: SSRが出てから引いた回数,
+//                  firstPityUsed: 初めての天井(アベンチュリン確定)を使ったか }
 //   UPを減らす・景品を足すは1つのトランザクションで行い、ukoPointsLog に記録を残す(type 'connectGacha' / 'connectGachaExchange')。
 //   omikujiUsers はおみくじ・UP交換所と同じく画面側から書く(サーバーの抽選はまだ無い)。
 //
@@ -101,35 +102,48 @@ function rollMany(n) {
     return out;
 }
 
-// 天井を当てはめる。pity: 前回SSRが出てから引いた回数。items: 持っている景品(天井のSSRは持っていない石から選ぶ)
-function applyPity(out, pity, items) {
-    let p = pity;
+// 天井のキャラ: 初めての天井はこのキャラが確定(2026-11-30 ユーザーの決定)。2回目からはランダムなSSR
+const PITY_CHARA = PRIZES.find((x) => x.kind === 'chara') || null;
+// 初めての天井がまだで、キャラも持っていない → 次の天井はキャラ確定
+function firstPityPending(g) {
+    return !!PITY_CHARA && !g.firstPityUsed && !(g.items[PITY_CHARA.key] > 0);
+}
+
+// 天井を当てはめる。g.pity: 前回SSRが出てから引いた回数。g.items: 持っている景品
+// 初めての天井はキャラ(持っていれば普通の天井)。2回目からは持っていないSSRからランダム(全部持っていれば全SSRから)
+function applyPity(out, g) {
+    let p = g.pity;
     out.forEach((o, i) => {
         p += 1;
         if (o.prize?.rarity !== 'SSR' && p >= PITY) {
-            const ssr = PRIZES.filter((x) => x.rarity === 'SSR');
-            const notOwned = ssr.filter((x) => !(items[x.key] > 0));
-            out[i] = { prize: pickFrom(notOwned.length ? notOwned : ssr), pity: true };
+            if (firstPityPending(g)) {
+                out[i] = { prize: PITY_CHARA, pity: true };
+            } else {
+                const ssr = PRIZES.filter((x) => x.rarity === 'SSR');
+                const notOwned = ssr.filter((x) => !(g.items[x.key] > 0));
+                out[i] = { prize: pickFrom(notOwned.length ? notOwned : ssr), pity: true };
+            }
+            g.firstPityUsed = true;
             o = out[i];
         }
         if (o.prize?.rarity === 'SSR') p = 0;
     });
-    return p;
+    g.pity = p;
 }
 
 // ===== データ =====
-let state = { exists: false, up: 0, shards: 0, items: {}, pity: 0 };
+let state = { exists: false, up: 0, shards: 0, items: {}, pity: 0, firstPityUsed: false };
 
 function readGacha(data) {
     const g = data?.connectGacha || {};
-    return { shards: g.shards || 0, items: { ...(g.items || {}) }, pulls: g.pulls || 0, pity: g.pity || 0 };
+    return { shards: g.shards || 0, items: { ...(g.items || {}) }, pulls: g.pulls || 0, pity: g.pity || 0, firstPityUsed: !!g.firstPityUsed };
 }
 
 async function loadState() {
     const snap = await getDoc(doc(db, 'omikujiUsers', getSharedUserId()));
     const data = snap.exists() ? snap.data() : null;
     const g = readGacha(data);
-    state = { exists: !!data, up: data?.ukoPoints || 0, shards: g.shards, items: g.items, pity: g.pity };
+    state = { exists: !!data, up: data?.ukoPoints || 0, shards: g.shards, items: g.items, pity: g.pity, firstPityUsed: g.firstPityUsed };
     setGachaOwned(g.items);
 }
 
@@ -145,7 +159,7 @@ async function drawTx(count, cost) {
         if ((data.ukoPoints || 0) < cost) throw new Error('NO_UP');
         const g = readGacha(data);
         const rolled = rollMany(count);
-        g.pity = applyPity(rolled, g.pity, g.items);
+        applyPity(rolled, g);
         results = rolled.map((o) => {
             if (o.miss) { g.shards += MISS_SHARDS; return { miss: true, shards: MISS_SHARDS }; }
             const had = g.items[o.prize.key] || 0;
@@ -162,7 +176,7 @@ async function drawTx(count, cost) {
         });
         after = { up: (data.ukoPoints || 0) - cost, g };
     });
-    state = { exists: true, up: after.up, shards: after.g.shards, items: after.g.items, pity: after.g.pity || 0 };
+    state = { exists: true, up: after.up, shards: after.g.shards, items: after.g.items, pity: after.g.pity || 0, firstPityUsed: after.g.firstPityUsed };
     setGachaOwned(after.g.items);
     return results;
 }
@@ -187,7 +201,7 @@ async function exchangeTx(prize) {
         });
         after = { up: snap.data().ukoPoints || 0, g };
     });
-    state = { exists: true, up: after.up, shards: after.g.shards, items: after.g.items, pity: after.g.pity || 0 };
+    state = { exists: true, up: after.up, shards: after.g.shards, items: after.g.items, pity: after.g.pity || 0, firstPityUsed: after.g.firstPityUsed };
     setGachaOwned(after.g.items);
 }
 
@@ -356,8 +370,9 @@ function renderWallet() {
     });
     // 天井までの残り
     const left = Math.max(1, PITY - state.pity);
-    modal.querySelector('.gc-pity-text').innerHTML = L(
-        `SSR確定まで あと<b>${left}</b>回`, `SSR guaranteed in <b>${left}</b> draws`);
+    modal.querySelector('.gc-pity-text').innerHTML = firstPityPending(state)
+        ? L(`アベンチュリン確定まで あと<b>${left}</b>回`, `Aventurine guaranteed in <b>${left}</b> draws`)
+        : L(`SSR確定まで あと<b>${left}</b>回`, `SSR guaranteed in <b>${left}</b> draws`);
     modal.querySelector('.gc-pity-bar i').style.width = `${Math.min(100, (state.pity / PITY) * 100)}%`;
 }
 
@@ -515,8 +530,10 @@ function renderRates() {
       <ul class="gc-rate-notes">
         <li>${L(`11連は、SR以上が1つも出なかったときだけ、最後の1回がSR以上になります（SR ${(RATES.SR / (RATES.SR + RATES.SSR) * 100).toFixed(0)}% / SSR ${(RATES.SSR / (RATES.SR + RATES.SSR) * 100).toFixed(0)}%）。`,
             `In an 11-draw, if no SR or better appears, the last draw becomes SR or better.`)}</li>
-        <li>${L(`SSRが出ないまま${PITY}回目になったら、その回はSSRが確定します（まだ持っていない景品から選ばれます）。SSRが出たら、回数は0に戻ります。`,
-            `If no SSR appears for ${PITY} draws, draw ${PITY} is a guaranteed SSR (one you don't own yet). The count resets whenever an SSR appears.`)}</li>
+        <li>${L(`SSRが出ないまま${PITY}回目になったら、その回はSSRが確定します。SSRが出たら、回数は0に戻ります。`,
+            `If no SSR appears for ${PITY} draws, draw ${PITY} is a guaranteed SSR. The count resets whenever an SSR appears.`)}</li>
+        <li>${L(`初めての確定は、キャラ「アベンチュリン」です（もう持っているときは、ほかのSSR）。2回目からは、まだ持っていないSSRからランダムに選ばれます。`,
+            `Your first guaranteed SSR is Aventurine (another SSR if you already own it). After that, it is a random SSR you don't own yet.`)}</li>
         <li>${L(`持っている景品がまた出たら、かけらに変わります（R ${DUP_SHARDS.R}個 / SR ${DUP_SHARDS.SR}個 / SSR ${DUP_SHARDS.SSR}個）。`,
             `Duplicates become shards (R ${DUP_SHARDS.R} / SR ${DUP_SHARDS.SR} / SSR ${DUP_SHARDS.SSR}).`)}</li>
         <li>${L('石は形ごとに別の景品です（「炎の石（丸）」と「炎の石（四角）」は別）。', 'Each stone shape is a separate prize.')}</li>
