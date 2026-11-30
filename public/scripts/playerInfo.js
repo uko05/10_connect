@@ -14,6 +14,10 @@ import { getAchievementViewModel, setEquippedTitle, debugForceUnlockAchievement,
 import { showAchievementToast, showCharacterUnlockModal } from './achievementToast.js';
 import { characterData } from './characterData.js';
 import { drawStoneAt } from './renderer.js';
+import {
+    COSMETIC_GROUPS, cosmeticList, cosmeticName, ownsCosmetic, getMyCosmetic, setMyCosmetic,
+    makeDropFxPreview, makeRankFramePreview, makeCharaFramePreview,
+} from './cosmetics.js';
 import { STONE_SKINS, STONE_SKIN_GROUPS, ownsStoneSkin, getStoneSkinId, setStoneSkinId, skinIconUrl,
     getStoneShape, setStoneShape, getStoneSkinById,
     BATTLE_BACKGROUNDS, getBattleBgId, setBattleBgId, applyBattleBackground, ownsBattleBg,
@@ -146,9 +150,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             renderHeroSetting();
             renderStoneSkinSetting();
             renderBattleBgSetting();
+            renderCosmeticSettings();
         });
         renderStoneSkinSetting();
         renderBattleBgSetting();
+        renderCosmeticSettings();
     } catch (error) {
         console.error('[playerInfo] Auth initialization failed:', error);
     }
@@ -512,6 +518,66 @@ function renderBattleBgSetting() {
             flashSaved('bgSettingFeedback');
         });
         grid.appendChild(btn);
+    });
+}
+
+// デザイン変更タブ「石置きエフェクト」「ランク欄の枠」「キャラ枠」(2026-12-01、cosmetics.js)。ガチャの景品
+// 見本は実際と同じ見た目: エフェクトは自分の石にくり返しかけ、ランク欄は自分のランク・名前、キャラ枠はキャラの画像に付ける
+function renderCosmeticSettings() {
+    const rating = latestUserData?.rating ?? 1500;
+    const tier = getRankByRating(rating);
+    const myName = latestUserData?.playerName || '';
+    const charaSrc = (characterData.find((c) => c.charaID === '017') || characterData[0]).src;
+    const mySkin = getStoneSkinById(getStoneSkinId(), getStoneShape());
+    const stoneColor = mySkin?.color || getDisplayColor('red');
+    const previews = {
+        fx: (id) => makeDropFxPreview(id, 56, (g, x, y, R) => drawStoneAt(g, x, y, R, stoneColor, mySkin)),
+        rf: (id) => makeRankFramePreview(id, { badge: getRankBadgePath(rating), name: myName, rank: tier.name.toUpperCase() }),
+        cf: (id) => makeCharaFramePreview(id, charaSrc),
+    };
+    ['fx', 'rf', 'cf'].forEach((kind) => {
+        const list = document.getElementById(`${kind}SettingList`);
+        if (!list) return;
+        const current = getMyCosmetic(kind);
+        list.innerHTML = '';
+        const grid = (label) => {
+            if (label) {
+                const l = document.createElement('div');
+                l.className = 'skin-group-label';
+                l.textContent = label;
+                list.appendChild(l);
+            }
+            const g = document.createElement('div');
+            g.className = `skin-setting-grid cos-grid cos-grid-${kind}`;
+            list.appendChild(g);
+            return g;
+        };
+        const add = (g, id, label) => {
+            const owned = ownsCosmetic(kind, id);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'skin-option cos-option' + (id === current ? ' selected' : '') + (owned ? '' : ' locked');
+            btn.appendChild(previews[kind](id));
+            const span = document.createElement('span');
+            span.textContent = label;
+            btn.appendChild(span);
+            if (!owned) btn.disabled = true;
+            else btn.addEventListener('click', () => { setMyCosmetic(kind, id); renderCosmeticSettings(); flashSaved(`${kind}SettingFeedback`); });
+            g.appendChild(btn);
+        };
+        const items = cosmeticList(kind);
+        const first = grid('');
+        add(first, '', t('cosNone'));
+        if (!items.some((x) => x.group)) {
+            items.forEach((it) => add(first, it.id, cosmeticName(it)));
+            return;
+        }
+        COSMETIC_GROUPS.forEach((grp) => {
+            const its = items.filter((x) => x.group === grp.id);
+            if (!its.length) return;
+            const g = grid(isEn() ? grp.nameEn : grp.name);
+            its.forEach((it) => add(g, it.id, cosmeticName(it)));
+        });
     });
 }
 

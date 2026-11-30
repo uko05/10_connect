@@ -1,0 +1,124 @@
+/* cosmetics.css — ガチャの景品「ランク欄の枠」「キャラ枠」「石置きエフェクト」(2026-12-01、scripts/cosmetics.js)
+   見た目は 2026-10-12 の案(Downloads/コネバト演出試作/ガチャ景品デザイン案.html)のとおり */
+
+@property --rf-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes rf-rot { to { --rf-a: 360deg; } }
+
+/* ===== ランク欄の枠 ===== */
+.rframe { position: relative; border-radius: 12px; }
+.rframe > *:not(.rf-frost) { position: relative; }
+/* 対戦画面の上のプレイヤー欄は余白が無いので、枠を付けた時だけ少し空ける */
+#leftPane .player-info.rframe, #rightPane .player-info.rframe { padding: 1px 4px; margin-bottom: 4px; }
+/* 枠の分だけ文字の幅が減って折り返さないように、バッジを少し小さく・すき間を詰める */
+.player-info.rframe .player-info-inner { gap: 4px; }
+.player-info.rframe .rank-badge { max-height: 64px; max-width: 34%; }
+/* 地が暗い枠: 文字を白に(ランク名はランクの色のまま) */
+.rframe.rf-dark { color: #fff; }
+.rframe.rf-dark p:not(.player-rating), .rframe.rf-dark .player-rating-detail { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+
+/* 氷結と同じ作りの色違い(縁の色 --rf-e、地の上 --rf-b1、地の下 --rf-b2、縁から入る光 --rf-g) */
+.rframe.rf-tint {
+    border: 1px solid var(--rf-e) !important;
+    overflow: hidden;
+    background: linear-gradient(160deg, var(--rf-b1), var(--rf-b2)) !important;
+    box-shadow: 0 0 12px var(--rf-glow), inset 0 0 0 1px rgba(255, 255, 255, 0.2) !important;
+}
+.rf-frost {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background:
+        radial-gradient(70% 120% at 0% 50%, var(--rf-g), transparent 55%),
+        radial-gradient(70% 120% at 100% 50%, var(--rf-g2), transparent 55%),
+        radial-gradient(120% 60% at 50% 0%, var(--rf-g), transparent 60%),
+        linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.2) 38%, transparent 44%, transparent 60%, rgba(255, 255, 255, 0.1) 64%, transparent 68%);
+}
+/* 金の縁 */
+.rframe.rf-gold { border: 2px solid #e8c25a !important; box-shadow: 0 0 0 1px #7a5410 inset, 0 0 14px rgba(232, 194, 90, 0.45) !important; }
+/* 虹色: 縁の虹がゆっくり回る */
+.rframe.rf-rainbow {
+    border: 2px solid transparent !important;
+    background:
+        linear-gradient(rgba(20, 14, 30, 0.88), rgba(20, 14, 30, 0.88)) padding-box,
+        conic-gradient(from var(--rf-a), #ff5a5a, #ffd35a, #5aff8a, #5ac8ff, #b55aff, #ff5a5a) border-box !important;
+    animation: rf-rot 3s linear infinite;
+}
+/* 炎の揺らめき */
+.rframe.rf-fire { border: 2px solid #ff7a3a !important; box-shadow: 0 0 12px #ff5a1a, 0 0 26px rgba(255, 90, 26, 0.45) !important; animation: rf-flick 1.2s ease-in-out infinite alternate; }
+@keyframes rf-flick { to { box-shadow: 0 0 18px #ff8a3a, 0 0 34px rgba(255, 120, 40, 0.6); } }
+/* 星空 */
+.rframe.rf-star {
+    border: 2px solid #8fa8ff !important;
+    background:
+        radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 60%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 85% 25%, #fff, transparent), radial-gradient(1px 1px at 40% 80%, #fff, transparent),
+        radial-gradient(1px 1px at 55% 15%, #fff, transparent), radial-gradient(1.5px 1.5px at 10% 75%, #fff, transparent),
+        linear-gradient(135deg, #1a1440, #2a2a6a) !important;
+}
+
+/* ===== キャラ枠 ===== */
+.cframe { --oct: polygon(11% 0, 89% 0, 100% 11%, 100% 89%, 89% 100%, 11% 100%, 0 89%, 0 11%); position: relative; box-sizing: border-box; }
+.cframe > img { position: relative; box-sizing: border-box; }
+/* 元素・特別シリーズ: 角を落とした四角 */
+.cframe.cf-oct { padding: 4px; }
+.cframe.cf-oct::before { content: ""; position: absolute; inset: 0; clip-path: var(--oct); background: var(--cf-grad); }
+.cframe.cf-oct > img { clip-path: var(--oct); border-radius: 0 !important; }
+/* 金細工 */
+.cframe.cf-gold { padding: 3px; border-radius: 10px; background: linear-gradient(135deg, #f6e3a6, #c9962b 45%, #8a6418 70%, #e8c25a); box-shadow: 0 0 0 1px #5a3e0c; }
+.cframe.cf-gold > img { border-radius: 7px !important; outline: 1px solid rgba(255, 243, 192, 0.75); outline-offset: -3px; }
+/* 八角形・カット */
+.cframe.cf-step { padding: 5px; }
+.cframe.cf-step::before {
+    content: ""; position: absolute; inset: 0; clip-path: var(--oct);
+    background: conic-gradient(from 22.5deg, #fff3c0 0 12.5%, #c9962b 0 25%, #8a6418 0 37.5%, #5a3e0c 0 50%, #8a6418 0 62.5%, #c9962b 0 75%, #e8c25a 0 87.5%, #f6e3a6 0);
+}
+.cframe.cf-step > img { clip-path: var(--oct); border-radius: 0 !important; }
+/* 炎の縁: 縁の炎の色が回る */
+.cframe.cf-flame { padding: 3px; border-radius: 12px; overflow: hidden; background: #2a0a00; }
+.cframe.cf-flame::before { content: ""; position: absolute; inset: -40%; background: conic-gradient(from var(--rf-a), #ff3a00, #ffb347, #ff6a1a, #ffd36a, #ff3a00); animation: rf-rot 2.2s linear infinite; }
+.cframe.cf-flame > img { border-radius: 9px !important; }
+/* 回る光 */
+.cframe.cf-orbit > img { border: 2px solid #c8fff0; border-radius: 12px !important; }
+.cframe.cf-orbit::before {
+    content: ""; position: absolute; inset: -5px; border-radius: 16px; border: 3px solid transparent; z-index: 1; pointer-events: none;
+    background: conic-gradient(from var(--rf-a), transparent 0 70%, #c8fff0 85%, #fff 90%, transparent 100%) border-box;
+    -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: rf-rot 2s linear infinite;
+}
+/* 二重線 */
+.cframe.cf-double { padding: 3px; border: 2px solid #f2cf7a; border-radius: 14px; box-shadow: 0 0 0 3px #1b1426, 0 0 0 5px #f2cf7a; }
+.cframe.cf-double > img { border-radius: 10px !important; }
+/* 必殺技が使える時の光: 枠を付けている時は、枠ごと光らせる(枠で画像の光が隠れるため) */
+.cframe.ult-ready { animation: cf-ult-ready 1s ease-in-out infinite; }
+@keyframes cf-ult-ready { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 80, 0, 0)); } 50% { filter: drop-shadow(0 0 8px rgba(255, 80, 0, 0.95)); } }
+
+/* ===== 石置きエフェクト ===== */
+.drop-fx-layer { position: fixed; pointer-events: none; z-index: 900; }
+
+/* ===== 見本(設定画面・ガチャ) ===== */
+.rf-preview {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 5px 10px;
+    box-sizing: border-box; border-radius: 10px; background: rgba(0, 0, 0, 0.45); color: #fff; text-align: left;
+}
+.rf-preview img { width: 32px; height: 32px; object-fit: contain; flex: none; }
+.rf-preview-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.rf-preview-text b { font-size: 11px; letter-spacing: 0.12em; color: #f2cf7a; }
+.rf-preview-text span { font-size: 12px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-preview { width: 64px; height: 64px; flex: none; }
+.cf-preview > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 8px; }
+/* ガチャの景品の見本: バッジだけの小さなランク欄 */
+.rf-preview.rf-mini { justify-content: center; padding: 3px; min-height: 0; }
+.rf-preview.rf-mini .rf-preview-text { display: none; }
+.rf-preview.rf-mini img { width: 60%; height: 80%; }
+
+/* ===== 設定画面(デザイン変更タブ) ===== */
+.skin-setting-grid.cos-grid-rf { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.skin-setting-grid.cos-grid-cf { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
+.cos-option { display: flex; flex-direction: column; align-items: center; padding: 10px 6px 4px; }
+.cos-option > span { width: 100%; text-align: center; }
+.cos-option .cf-preview, .cos-option .drop-fx-preview { margin: 2px auto 0; }
+.skin-option.locked .rf-preview, .skin-option.locked .cf-preview, .skin-option.locked .drop-fx-preview { filter: grayscale(1); }

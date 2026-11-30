@@ -3,6 +3,7 @@
 // アチーブメント（難易度別勝利）のみ、users/{uid}.achStats に記録する（rating/charaWinsとは完全に別フィールド）。
 
 import { getMyStoneSkin, applyBattleBackground } from './designSettings.js';
+import { getMyCosmetic, applyRankFrame, applyCharaFrame, playDropFx } from './cosmetics.js';
 import { drawPiece as _drawPiece, drawStoneAt as _drawStoneAt, flashScreen as _flashScreen, shakeElement as _shakeElement, spawnParticleBurst as _spawnParticleBurst } from "./renderer.js";
 import { moveSound, chargeSound, AbilityStandby, setupSystemVolumeSlider } from "./audioManager.js";
 import { setupScaledLayout, setupMobileBoardLayout } from "./layoutScaler.js";
@@ -38,6 +39,10 @@ let PLAYER_COLOR = 'red';
 // 自分の石のスキン(デザイン変更タブで選んだもの。自分の石にだけ使う)
 const MY_STONE_SKIN = getMyStoneSkin();
 applyBattleBackground();
+// ガチャの石置きエフェクト・ランク欄の枠・キャラ枠(2026-12-01、cosmetics.js)。自分(左)にだけ付ける
+const MY_DROP_FX = getMyCosmetic('fx');
+applyRankFrame(document.querySelector('#leftPane .player-info'), getMyCosmetic('rf'));
+applyCharaFrame(document.getElementById('thumbnailContainerP1'), getMyCosmetic('cf'));
 let CPU_COLOR = 'yellow';
 const ABEN_CHARGE_PENALTY = 50; // ソロモード専用(BAKATARE以外)：アベンチュリンは相手のチャージを減らす
 const ABEN_MAX_USES = 5;
@@ -1589,6 +1594,7 @@ function animateStoneDrop(column, row, role) {
                 clearInterval(interval);
                 droppingKey = null;
                 drawBoard();
+                if (MY_DROP_FX && role === PLAYER_COLOR) playDropFx(MY_DROP_FX, column, row, MY_STONE_SKIN?.color || getDisplayColor(role));
                 resolve();
             }
         }, 10);

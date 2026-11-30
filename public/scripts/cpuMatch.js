@@ -13,6 +13,7 @@ import { initLang, t, getCharaText } from './i18n.js';
 import { auth, authReady } from './firebaseConfig.js';
 import { finishCpuMatch, CPU_MATCH_KEY } from './cpuMatchApi.js';
 import { getMyStoneSkin, applyBattleBackground } from './designSettings.js';
+import { getMyCosmetic, playDropFx } from './cosmetics.js';
 import { drawPiece as _drawPiece, drawStoneAt as _drawStoneAt, flashScreen as _flashScreen, shakeElement as _shakeElement, spawnParticleBurst as _spawnParticleBurst } from './renderer.js';
 import { moveSound, AbilityStandby, setupSystemVolumeSlider, initializeAudioPlayback } from './audioManager.js';
 import { setupSettingsModal, bindSettingsUI, getDisplayColor, getUltIntensity, getClickMode, getSystemVolume, getVoicePlaybackVolume, VOICE_GAIN } from './settingsManager.js';
@@ -43,6 +44,8 @@ let comebackFlag = false; // 0-2 から勝った(アチーブ「大逆転」)
 let charaP = null, charaC = null;
 let voice = {};
 const MY_SKIN = getMyStoneSkin();
+// 自分の石置きエフェクト(cosmetics.js)。ランク欄の枠・キャラ枠は gameLogic.js が左の欄に付けている
+const MY_DROP_FX = getMyCosmetic('fx');
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -80,7 +83,11 @@ function animateDrop(col, row, color) {
         let y = 0; const target = row * CELL; droppingKey = `${col}_${row}`;
         const iv = setInterval(() => {
             if (y < target) { y += 10; drawBoard(); drawPiece(col, Math.min(y, target), color); }
-            else { clearInterval(iv); droppingKey = null; view[`${col}_${row}`] = color; drawBoard(); resolve(); }
+            else {
+                clearInterval(iv); droppingKey = null; view[`${col}_${row}`] = color; drawBoard();
+                if (MY_DROP_FX && color === myColor()) playDropFx(MY_DROP_FX, col, row, MY_SKIN?.color || getDisplayColor(color));
+                resolve();
+            }
         }, 10);
     });
 }

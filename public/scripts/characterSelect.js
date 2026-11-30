@@ -16,6 +16,7 @@ import { setupSettingsModal, bindSettingsUI, CPU_DIFFICULTY_LEVELS, getCpuDiffic
 import { initLang, t, getCharaText, getAchText, getCharaAchText } from './i18n.js';
 import './helpGuide.js'; // あそびかたのスライド
 import { applyBattleBackground, getMyStoneSkinCode, setGachaOwned } from './designSettings.js';
+import { getMyCosmeticCode } from './cosmetics.js';
 import { CHALLENGE_MODES, CHALLENGE_INFO, challengeText, canChallenge, loadProgress, saveProgress, nextMatch, setSoloChallenge, clearSoloChallenge, challengeResultFields } from './challengeManager.js';
 
 // 背景(プレイヤー情報 > デザイン変更 で選んだもの)
@@ -1009,6 +1010,7 @@ async function tryJoinRoom(ref, ctx) {
             player2_CharaID: ctx.charaID,
             player2_Name: ctx.playerName,
             player2_StoneSkin: getMyStoneSkinCode(), // 相手の画面に自分の石のデザインを出すため(2026-10-11)
+            player2_Cosmetic: getMyCosmeticCode(), // 石置きエフェクト・ランク欄の枠・キャラ枠(2026-12-01、cosmetics.js)
             status: "in_progress",
             player2_LastActive: serverTimestamp()
         });
@@ -1034,6 +1036,7 @@ async function createWaitingRoom(ctx) {
         player1_Name: ctx.playerName,
         player1_Color: p1color,
         player1_StoneSkin: getMyStoneSkinCode(), // 相手の画面に自分の石のデザインを出すため(2026-10-11)
+        player1_Cosmetic: getMyCosmeticCode(), // 石置きエフェクト・ランク欄の枠・キャラ枠(2026-12-01、cosmetics.js)
         player1_TimeLimit: 100,
         player1_UltCount: 0,
         player1_TimeoutCount: 0,

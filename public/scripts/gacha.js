@@ -4,6 +4,7 @@
 //  - UPで引く。1回50UP、11連は500UP(10回分の値段で1回おまけ)。11連はSR以上が1つ確定。
 //  - 半分以上はハズレ。ハズレは「つなぎのかけら」が5個。かけらを貯めると好きな景品と交換できる。
 //  - 景品: R=背景(002〜038) / SR=元素・国の石(丸・四角) / SSR=元素・国の石(八角形)とキャラ(アベンチュリン、2026-11-30)。石は形ごとに別アイテム。
+//    2026-12-01: 石置きエフェクト・ランク欄の枠・キャラ枠(cosmetics.js)も R/SR/SSR に入れた(レア度は仮)。
 //  - ダブったらかけらに変わる(R 25個 / SR 50個 / SSR 100個)。
 //  - かけらの交換: R 100個 / SR 200個 / SSR 300個(持っていない景品だけ選べる)。
 //
@@ -27,6 +28,10 @@ import { drawStoneAt } from './renderer.js';
 import { characterData } from './characterData.js';
 import { ensureLatestVersion } from './versionGuard.js';
 import { playGachaFx } from './gachaFx.js';
+import {
+    COSMETIC_KINDS, cosmeticList, cosmeticKey, cosmeticKindLabel, makeDropFxPreview, makeRankFramePreview, makeCharaFramePreview,
+} from './cosmetics.js';
+import { BADGE_BASE_PATH, getRankById } from './rankConfig.js';
 
 const PRICE_ONE = 50;
 const PRICE_TEN = 500;   // 11回
@@ -64,6 +69,14 @@ const PRIZES = (() => {
     // 交換の一覧で先頭に出すため、リストの頭に入れる
     characterData.filter((c) => c.requiredGachaItem).forEach((c) => {
         list.unshift({ key: c.requiredGachaItem, rarity: 'SSR', kind: 'chara', chara: c, name: [`キャラ：${c.name}`, `Character: ${c.charaID === '017' ? 'Aventurine' : c.name}`] });
+    });
+    // 石置きエフェクト・ランク欄の枠・キャラ枠(2026-12-01、cosmetics.js)
+    const KIND_JA = { fx: '石置きエフェクト', rf: 'ランク欄の枠', cf: 'キャラ枠' };
+    const KIND_EN = { fx: 'Drop Effect', rf: 'Rank Frame', cf: 'Character Frame' };
+    COSMETIC_KINDS.forEach((k) => {
+        cosmeticList(k).forEach((it) => {
+            list.push({ key: cosmeticKey(k, it.id), rarity: it.rarity, kind: k, item: it, name: [`${KIND_JA[k]}「${it.name}」`, `${KIND_EN[k]}: ${it.nameEn}`] });
+        });
     });
     return list;
 })();
@@ -209,7 +222,32 @@ async function exchangeTx(prize) {
 const SHARD_SVG = '<img class="gc-shard-img" src="public/items/shard.webp?v=1" alt="" aria-hidden="true" draggable="false">';
 const UP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg>';
 
+// 景品の種類の名前(確率の表で使う)
+function prizeGroupName(p) {
+    if (p.kind === 'bg') return L('背景', 'Backgrounds');
+    if (p.kind === 'stone') return p.shape === 'octagon' ? L('元素・国の石 八角形', 'Element/Nation stones (octagon)') : L('元素・国の石 丸・四角', 'Element/Nation stones (round & square)');
+    if (p.kind === 'chara') return L('キャラ「アベンチュリン」', 'Character Aventurine');
+    return cosmeticKindLabel(p.kind);
+}
+
+const FRAME_PREVIEW_CHARA = () => characterData.find((c) => c.charaID === '017')?.src || characterData[0].src;
+
 function prizeVisual(prize, size = 64) {
+    if (prize.kind === 'fx') {
+        return makeDropFxPreview(prize.item.id, size, (g, x, y, R) => drawStoneAt(g, x, y, R, '#e8261e'));
+    }
+    if (prize.kind === 'rf') {
+        const box = makeRankFramePreview(prize.item.id, { badge: BADGE_BASE_PATH + getRankById('gold').badge });
+        box.classList.add('rf-mini');
+        box.style.width = `${size}px`;
+        box.style.height = `${Math.round(size * 0.72)}px`;
+        return box;
+    }
+    if (prize.kind === 'cf') {
+        const box = makeCharaFramePreview(prize.item.id, FRAME_PREVIEW_CHARA());
+        box.style.width = box.style.height = `${size}px`;
+        return box;
+    }
     if (prize.kind === 'chara') {
         const img = document.createElement('img');
         img.className = 'gc-chara-thumb';
@@ -520,11 +558,15 @@ function renderRates() {
     const box = modal.querySelector('.gc-rates');
     const cnt = (r) => PRIZES.filter((p) => p.rarity === r).length;
     const per = (r) => (RATES[r] / cnt(r)).toFixed(3);
+    // レア度ごとの中身(種類の名前と数)は景品の一覧から作る
+    const groups = (r) => {
+        const m = new Map();
+        PRIZES.filter((p) => p.rarity === r).forEach((p) => { const g = prizeGroupName(p); m.set(g, (m.get(g) || 0) + 1); });
+        return [...m].map(([g, n]) => `${g}${L(`（${n}）`, ` (${n})`)}`).join(L('・', ', '));
+    };
     const rows = [
         [L('ハズレ（かけら×5）', `Miss (${MISS_SHARDS} shards)`), `${RATES.miss}%`, '-'],
-        [L(`R：背景（${cnt('R')}種）`, `R: Backgrounds (${cnt('R')})`), `${RATES.R}%`, `${per('R')}%`],
-        [L(`SR：元素・国の石 丸・四角（${cnt('SR')}種）`, `SR: Element/Nation stones, round & square (${cnt('SR')})`), `${RATES.SR}%`, `${per('SR')}%`],
-        [L(`SSR：元素・国の石 八角形・キャラ「アベンチュリン」（${cnt('SSR')}種）`, `SSR: Element/Nation stones (octagon) & character Aventurine (${cnt('SSR')})`), `${RATES.SSR}%`, `${per('SSR')}%`],
+        ...['R', 'SR', 'SSR'].map((r) => [`${r}：${groups(r)}${L(` 計${cnt(r)}種`, ` — ${cnt(r)} total`)}`, `${RATES[r]}%`, `${per(r)}%`]),
     ];
     box.innerHTML = `
       <table class="gc-rate-table">

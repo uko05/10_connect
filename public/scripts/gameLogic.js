@@ -12,6 +12,7 @@ import { playDiceRoll } from "./diceRoll.js";
 import { gravityFlip, flipTouchNeighbors, bombBlastKeys, bestBombTargets, otherColor, drawBombMarker, playGravityFlipAnimation, BOMB_TURNS, pickMaxEnemyColumn, pickMaxEnemyRow, pickTopEnemyColumns, ALHAITHAM_COLS, CASTORICE_COLS, CASTORICE_REFUND } from "./specialAbilities.js";
 import { boardFromStones, collectWinPositions } from "./winCheck.js";
 import { getMyStoneSkin, getOpponentStoneSkin, applyBattleBackground } from './designSettings.js';
+import { getMyCosmetic, parseCosmeticCode, applyRankFrame, applyCharaFrame, playDropFx } from './cosmetics.js';
 import { drawPiece as _drawPiece, drawStoneAt as _drawStoneAt, clearPiece as _clearPiece, disp_DeleteStone as _disp_DeleteStone, flashScreen as _flashScreen, shakeElement as _shakeElement, spawnParticleBurst as _spawnParticleBurst, spawnStoneShatter as _spawnStoneShatter } from "./renderer.js";
 import { APP_VERSION } from "./version.js";
 import {
@@ -78,7 +79,23 @@ const MY_STONE_SKIN = getMyStoneSkin();
 // 相手の石のスキン(対戦部屋の相手側の StoneSkin。設定で非表示にしていればnull)
 let OPP_STONE_SKIN = null;
 let oppStoneSkinId = null;
+// ガチャの石置きエフェクト・ランク欄の枠・キャラ枠(2026-12-01、cosmetics.js)。
+// 自分のは左、相手のは右の欄に付ける。相手のものは対戦部屋の player1_Cosmetic / player2_Cosmetic から読む
+const MY_COS = { fx: getMyCosmetic('fx'), rf: getMyCosmetic('rf'), cf: getMyCosmetic('cf') };
+let OPP_COS = { fx: '', rf: '', cf: '' };
+let oppCosCode = null;
+applyRankFrame(document.querySelector('#leftPane .player-info'), MY_COS.rf);
+applyCharaFrame(document.getElementById('thumbnailContainerP1'), MY_COS.cf);
+function updateOpponentCosmetic(data) {
+    const code = (player_info === 'P1' ? data.player2_Cosmetic : data.player1_Cosmetic) || '';
+    if (code === oppCosCode) return;
+    oppCosCode = code;
+    OPP_COS = parseCosmeticCode(code);
+    applyRankFrame(document.querySelector('#rightPane .player-info'), OPP_COS.rf);
+    applyCharaFrame(document.getElementById('thumbnailContainerP2'), OPP_COS.cf);
+}
 function updateOpponentSkin(data) {
+    updateOpponentCosmetic(data);
     const id = (player_info === 'P1' ? data.player2_StoneSkin : data.player1_StoneSkin) || null;
     if (id === oppStoneSkinId) return;
     oppStoneSkinId = id;
@@ -1499,7 +1516,8 @@ async function watchRoomUpdates() {
                 const [column, row] = key.split('_').map(Number);
                 const color = stonesData[key].color;
 
-                animateStoneDrop(column, row, color);
+                // 相手の石なら、相手の石置きエフェクト(自分の石は dropStone で出す)
+                animateStoneDrop(column, row, color, color !== playerLeft_Color ? OPP_COS.fx : '');
                 stoneUpdated = true;
 
                 // 相手の手ならボイス
@@ -1867,7 +1885,7 @@ async function dropStone(column, attackType = 1) {
 
   // 反転の一手(フリーナ): 置く石は相手の色で落とす。左右の反転は書き込み後に描き直す
   const flipping = pvpFlipTouchPending && attackType === 1;
-  animateStoneDrop(column, row, flipping ? otherColor(color) : color);
+  animateStoneDrop(column, row, flipping ? otherColor(color) : color, MY_COS.fx);
 
   const chargeNum = isTurnChargeNum(turn);
 
@@ -2118,7 +2136,8 @@ function findAvailableRowFromStones(column, stones) {
 }
 
 // 石が落ちるアニメーションを実行する関数
-function animateStoneDrop(column, row, playerColor) {
+// fxId: 着地した時に出す石置きエフェクト(cosmetics.js。空なら出さない)
+function animateStoneDrop(column, row, playerColor, fxId = '') {
     let currentY = 0;
     const targetY = row * cellSize;
     const dropSpeed = 10;
@@ -2134,6 +2153,7 @@ function animateStoneDrop(column, row, playerColor) {
         } else {
             clearInterval(dropAnimation);
             drawPiece(column, targetY, playerColor); // 最終位置に石を描画
+            if (fxId) playDropFx(fxId, column, row, stoneSkinArgs(playerColor)[0]?.color || getDisplayColor(playerColor));
         }
     }, dropInterval);
     

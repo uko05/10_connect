@@ -13,6 +13,7 @@ import { getRankByRating, getRankBadgePath } from './rankConfig.js';
 import { setupNews } from './news.js';
 import './helpGuide.js'; // あそびかたのスライド
 import { openGacha } from './gacha.js';
+import { applyRankFrame, getMyCosmetic } from './cosmetics.js';
 import { initMissions, openMissions } from './missions.js';
 
 // 設定ダイアログ（石カラー・必殺技演出強度・音量）
@@ -158,5 +159,6 @@ const heroFallbackTimer = setTimeout(() => showHero(null), 1500);
         ? t('hubRate').replace('{rate}', Math.round(rating).toLocaleString())
             .replace('{win}', winCount).replace('{lose}', Math.max(0, matchCount - winCount))
         : t('hubNoRanked');
+    applyRankFrame(box, getMyCosmetic('rf')); // ガチャの「ランク欄の枠」(2026-12-01)
     box.hidden = false;
 })();
