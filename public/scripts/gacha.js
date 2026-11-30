@@ -260,14 +260,8 @@ function buildModal() {
         </div>
         <div class="gc-body">
           <section class="gc-sec" data-sec="draw">
-            <div class="gc-show">
-              <div class="gc-show-text">
-                <div class="gc-show-tag">SSR</div>
-                <div class="gc-show-title">${L('キャラ「アベンチュリン」・元素・国の石（八角形）', 'Aventurine & Element/Nation Stones (Octagon)')}</div>
-                <div class="gc-show-sub">${L('ほかに 石（丸・四角）・背景 も出ます', 'Also round/square stones and backgrounds')}</div>
-              </div>
-              <div class="gc-show-stones"></div>
-            </div>
+            <div class="gc-stage">
+            <div class="gc-feature"></div>
             <div class="gc-buttons">
               <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
                 <radialGradient id="gcStone" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset="0.5" stop-color="#dcd6f0"/><stop offset="1" stop-color="#8a83a8"/></radialGradient>
@@ -286,6 +280,7 @@ function buildModal() {
                   <span class="gc-pull-row"><span class="gc-pull-price">${UP_SVG}${PRICE_TEN}</span><span class="gc-pull-badge">${L('SR以上1つ確定', 'SR+ guaranteed')}</span></span>
                 </span>
               </button>
+            </div>
             </div>
             <div class="gc-pity">
               <div class="gc-pity-text"></div>
@@ -327,14 +322,17 @@ function buildModal() {
         doPull(n);
     });
     modal.querySelector('.gc-shard-name').textContent = SHARD_NAME();
-    // 見本の帯: SSRのキャラを真ん中に、SSRの石をランダムに6つ並べる(少しずつずらして浮かせる)
-    const show = modal.querySelector('.gc-show-stones');
-    const showStones = PRIZES.filter((p) => p.rarity === 'SSR' && p.kind === 'stone').sort(() => rand() - 0.5).slice(0, 6);
-    const showCharas = PRIZES.filter((p) => p.kind === 'chara');
-    [...showStones.slice(0, 3), ...showCharas, ...showStones.slice(3)].forEach((p, i) => {
-        const cv = prizeVisual(p, 52);
-        cv.style.animationDelay = `${-i * 0.4}s`;
-        show.appendChild(cv);
+    // 2026-11-30: 見本の帯(gc-show)をやめ、引くボタンの左にSSRのキャラ(アベンチュリン)を大きく出す
+    const feature = modal.querySelector('.gc-feature');
+    PRIZES.filter((p) => p.kind === 'chara').forEach((p) => {
+        const fig = document.createElement('div');
+        fig.className = 'gc-feature-item';
+        fig.appendChild(prizeVisual(p, 160));
+        const cap = document.createElement('div');
+        cap.className = 'gc-feature-cap';
+        cap.innerHTML = `<span class="gc-feature-tag">SSR</span>${L(p.chara.name, p.name[1].replace('Character: ', ''))}`;
+        fig.appendChild(cap);
+        feature.appendChild(fig);
     });
     modal.querySelector('[data-sec="draw"] .gc-note').textContent = L(
         `ハズレのときは${SHARD_NAME()}が${MISS_SHARDS}個もらえます。持っている景品がまた出たときも、かけらに変わります。かけらは「かけら交換」で好きな景品と交換できます。`,
