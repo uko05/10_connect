@@ -113,6 +113,8 @@
 .gc-sec[data-sec="draw"] .gc-note { margin-top: auto; padding-top: 8px; }
 .gc-stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; gap: 20px; margin: 8px 0 4px; }
 .gc-buttons { align-self: center; }
+/* 天井までの残りは11連ボタンの下(2026-11-30)。ボタンの斜めの切り口に合わせて少し左に寄せる */
+.gc-buttons .gc-pity { width: calc(100% - 18px); margin: 0 18px 0 0; }
 .gc-feature { flex: 1; min-width: 0; min-height: 0; display: flex; justify-content: center; }
 .gc-feature-item { min-height: 0; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .gc-feature-cap { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 900; }

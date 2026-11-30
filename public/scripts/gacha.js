@@ -280,11 +280,11 @@ function buildModal() {
                   <span class="gc-pull-row"><span class="gc-pull-price">${UP_SVG}${PRICE_TEN}</span><span class="gc-pull-badge">${L('SR以上1つ確定', 'SR+ guaranteed')}</span></span>
                 </span>
               </button>
+              <div class="gc-pity">
+                <div class="gc-pity-text"></div>
+                <div class="gc-pity-bar"><i></i></div>
+              </div>
             </div>
-            </div>
-            <div class="gc-pity">
-              <div class="gc-pity-text"></div>
-              <div class="gc-pity-bar"><i></i></div>
             </div>
             <div class="gc-confirm" hidden>
               <div class="gc-confirm-box">
