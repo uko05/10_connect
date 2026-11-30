@@ -778,7 +778,24 @@
 .gc-ex-item .gc-chara-thumb { width: 64px !important; height: 64px !important; }
 .gfx-cards.is-single .gfx-front .gc-chara-thumb { width: 104px !important; height: 104px !important; }
 .gfx-cards.is-multi .gfx-front .gc-chara-thumb { width: 70px !important; height: 70px !important; }
-.gc-feature .gc-chara-thumb { flex: 1 1 0; min-height: 0; width: auto !important; height: auto !important; max-width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; margin-top: 6px; animation: gc-float 3s ease-in-out infinite; box-shadow: 0 0 18px rgba(242, 207, 122, 0.5), 0 8px 20px rgba(0, 0, 0, 0.5); }
+/* 上下にゆれる動きはやめ、引くボタンと同じく光が横切る(2026-12-01) */
+.gc-feature-pic { position: relative; flex: 1 1 0; min-height: 0; max-width: 100%; aspect-ratio: 1 / 1; margin-top: 6px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 18px rgba(242, 207, 122, 0.5), 0 8px 20px rgba(0, 0, 0, 0.5); }
+.gc-feature-pic::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    width: 30%;
+    left: -40%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    transform: skewX(-20deg);
+    animation: gc-sweep-pic 3.2s ease-in-out infinite;
+    animation-delay: 0.8s;
+    pointer-events: none;
+}
+@keyframes gc-sweep-pic { 0%, 60% { left: -40%; } 100% { left: 120%; } }
+.gc-feature .gc-chara-thumb { width: 100% !important; height: 100% !important; border-radius: 14px; box-shadow: none; }
 .gc-feature-cap { flex: none; }
 @media (max-height: 520px) { .gc-feature-cap { font-size: 13px; } }
 /* スマホの縦持ち: ボタンを細くして横に並ぶ幅を作る */

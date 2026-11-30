@@ -341,7 +341,11 @@ function buildModal() {
     PRIZES.filter((p) => p.kind === 'chara').forEach((p) => {
         const fig = document.createElement('div');
         fig.className = 'gc-feature-item';
-        fig.appendChild(prizeVisual(p, 160));
+        // 画像は枠で包み、引くボタンと同じ光が横切る演出を付ける(::before は img に付けられないため)
+        const pic = document.createElement('div');
+        pic.className = 'gc-feature-pic';
+        pic.appendChild(prizeVisual(p, 160));
+        fig.appendChild(pic);
         const cap = document.createElement('div');
         cap.className = 'gc-feature-cap';
         cap.innerHTML = `<span class="gc-feature-tag">SSR</span>${L(p.chara.name, p.name[1].replace('Character: ', ''))}`;
